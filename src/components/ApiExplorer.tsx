@@ -109,7 +109,7 @@ const API_METHODS: ApiMethod[] = [
   {
     name: 'to_filename',
     signature: 'UTF8::to_filename(string $str, bool $use_transliterate = false, string $fallback_char = "-"): string',
-    description: 'Converts a string into a safe, cross-platform filename: spaces become "-", characters that a filename must not contain (like "/") are removed, and with $use_transliterate the result is ASCII.',
+    description: 'Converts a string into a safe, cross-platform filename: spaces become "-", and characters that a filename must not contain (like "/") are removed. Characters outside of ASCII are removed, too; with $use_transliterate they are converted first ("Ö" to "O").',
     category: 'transform',
     example: 'UTF8::to_filename("My File/Logo 2026.png"); // "My-FileLogo-2026.png"'
   },
