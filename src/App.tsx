@@ -135,7 +135,7 @@ export default function App() {
                 </span>
                 <span className="w-1 h-1 rounded-full bg-slate-300" />
                 <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> Strict PHP 8+ Ready
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" /> PHP 7.1+ and PHP 8
                 </span>
                 <span className="w-1 h-1 rounded-full bg-slate-300" />
                 <a 
@@ -328,6 +328,27 @@ export default function App() {
               </pre>
             </div>
           </div>
+
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white rounded-3xl border border-slate-200 p-8 shadow-sm">
+            <div className="lg:col-span-5 space-y-4">
+              <h3 className="text-2xl font-display font-bold text-slate-900 tracking-tight">
+                Leave out what you do not use
+              </h3>
+              <p className="text-sm text-slate-600 leading-relaxed">
+                Since version 7.0, the emoji map and the transliteration tables are packages of their own, which Composer installs by default. If your project does not call <code className="font-mono text-xs">UTF8::emoji_encode()</code> and <code className="font-mono text-xs">UTF8::emoji_decode()</code>, or <code className="font-mono text-xs">UTF8::to_ascii()</code>, you can leave them out.
+              </p>
+              <a href="https://github.com/voku/portable-utf8#install-portable-utf-8-via-composer-require" target="_blank" rel="noreferrer" className="inline-block text-xs font-mono font-semibold text-sky-700 hover:underline">
+                What changes without them →
+              </a>
+            </div>
+
+            <div className="lg:col-span-7 space-y-2">
+              <div className="text-xs font-mono text-slate-500 font-semibold">composer.json</div>
+              <pre className="text-xs font-mono text-slate-800 bg-slate-50 border border-slate-200 rounded-xl p-5 overflow-x-auto font-semibold">
+                <code>{`{\n  "replace": {\n    "voku/portable-utf8-emoji-data": "*",\n    "voku/portable-ascii-mapping-data": "*"\n  }\n}`}</code>
+              </pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -339,18 +360,19 @@ export default function App() {
             <div className="flex items-center gap-2">
               <span className="text-base">🉑</span>
               <span className="font-display font-bold text-slate-900 text-sm">voku/portable-utf8</span>
-              <span className="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded font-semibold">v6.0+</span>
+              <span className="text-xs font-mono text-slate-500 bg-white border border-slate-200 px-1.5 py-0.5 rounded font-semibold">v7.1+</span>
             </div>
 
             <div className="flex flex-wrap justify-center gap-6 font-semibold">
               <a href="https://github.com/voku/portable-utf8" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">GitHub Repository</a>
               <a href="https://packagist.org/packages/voku/portable-utf8" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">Packagist Page</a>
-              <a href="https://github.com/voku/portable-utf8/blob/master/LICENSE" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">MIT License</a>
+              <a href="https://github.com/voku/portable-utf8/blob/master/LICENSE-APACHE" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">Apache License 2.0</a>
+              <a href="https://github.com/voku/portable-utf8/blob/master/LICENSE-GPL" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">GPL 2.0</a>
               <a href="https://encoder.suckup.de/" target="_blank" rel="noreferrer" className="text-slate-600 hover:text-slate-900 transition-colors">Direct Demo Encoder</a>
             </div>
 
             <div>
-              <p className="text-xs font-mono text-slate-500">Released under MIT. Designed with precision for DX.</p>
+              <p className="text-xs font-mono text-slate-500">Released under Apache-2.0 or GPL-2.0, at your option.</p>
             </div>
 
           </div>

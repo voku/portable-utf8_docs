@@ -2,6 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { Download, Star, GitFork, Tag, AlertCircle, RefreshCw } from 'lucide-react';
 import { LibraryStats } from '../types';
 
+const fetchJson = async (url: string) => {
+  try {
+    // a source that does not answer must not hold back the other one (older browsers have no "AbortSignal.timeout()")
+    const response = await fetch(url, { signal: AbortSignal.timeout?.(10000) });
+
+    return response.ok ? await response.json() : null;
+  } catch (e) {
+    console.warn(`Could not load ${url}`, e);
+
+    return null;
+  }
+};
+
 export default function StatsGrid() {
   const [stats, setStats] = useState<LibraryStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -10,48 +23,33 @@ export default function StatsGrid() {
   const fetchStats = async () => {
     setLoading(true);
     setError(false);
-    try {
-      // Fetch from Packagist API
-      const packagistRes = await fetch('https://packagist.org/packages/voku/portable-utf8.json');
-      const packagistData = await packagistRes.json();
-      
-      const downloads = packagistData.package.downloads.total;
-      
-      // Fetch from Github API
-      const githubRes = await fetch('https://api.github.com/repos/voku/portable-utf8');
-      const githubData = await githubRes.json();
+    // each source on its own: if one is not available, the numbers of the other one are still shown
+    const [packagist, github] = await Promise.all([
+      fetchJson('https://packagist.org/packages/voku/portable-utf8.json'),
+      fetchJson('https://api.github.com/repos/voku/portable-utf8')
+    ]);
+    const versions = Object.keys(packagist?.package?.versions ?? {});
 
-      setStats({
-        downloads: downloads || 45000000, 
-        stars: githubData.stargazers_count || 1200,
-        forks: githubData.forks_count || 180,
-        watchers: githubData.subscribers_count || 32,
-        openIssues: githubData.open_issues_count || 12,
-        version: packagistData.package.versions 
-          ? Object.keys(packagistData.package.versions).filter(v => !v.includes('dev'))[0] || 'v6.0.24'
-          : 'v6.0.24'
-      });
-    } catch (e) {
-      console.warn("Failed fetching live stats, using cached fallbacks.", e);
-      setStats({
-        downloads: 48512409,
-        stars: 1248,
-        forks: 194,
-        watchers: 36,
-        openIssues: 8,
-        version: 'v6.0.24'
-      });
-      setError(true);
-    } finally {
-      setLoading(false);
-    }
+    setStats({
+      downloads: packagist?.package?.downloads?.total ?? null,
+      version: versions.find(v => /^[\d.]+$/.test(v)) ?? null,
+      stars: github?.stargazers_count ?? null,
+      forks: github?.forks_count ?? null,
+      watchers: github?.subscribers_count ?? null,
+      openIssues: github?.open_issues_count ?? null
+    });
+    setError(packagist === null || github === null);
+    setLoading(false);
   };
 
   useEffect(() => {
     fetchStats();
   }, []);
 
-  const formatNumber = (num: number) => {
+  const formatNumber = (num: number | null | undefined) => {
+    if (num === null || num === undefined) {
+      return '–';
+    }
     if (num >= 1000000) {
       return (num / 1000000).toFixed(1) + 'M';
     }
@@ -90,7 +88,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-20 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              formatNumber(stats?.downloads || 48000000)
+              formatNumber(stats?.downloads)
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">Total Packagist pulls</p>
@@ -107,7 +105,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-12 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              stats?.stars
+              formatNumber(stats?.stars)
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">Stargazers on GitHub</p>
@@ -124,7 +122,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-16 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              stats?.version
+              stats?.version ?? '–'
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">Latest Composer release</p>
@@ -141,7 +139,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-10 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              stats?.forks
+              formatNumber(stats?.forks)
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">Repositories forked</p>
@@ -158,7 +156,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-10 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              stats?.watchers
+              formatNumber(stats?.watchers)
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">People watching repo</p>
@@ -175,7 +173,7 @@ export default function StatsGrid() {
             {loading ? (
               <span className="inline-block w-10 h-6 bg-slate-100 animate-pulse rounded" />
             ) : (
-              stats?.openIssues
+              formatNumber(stats?.openIssues)
             )}
           </div>
           <p className="text-[10px] text-slate-400 mt-1">Open issues on GitHub</p>
@@ -185,7 +183,7 @@ export default function StatsGrid() {
       {error && (
         <div className="mt-3 flex items-center gap-2 text-xs text-amber-800 bg-amber-50 border border-amber-200 px-3 py-2 rounded-xl">
           <span>⚠️</span>
-          <span>Could not retrieve active rate limits from GitHub. Showing pre-built production metrics snapshot.</span>
+          <span>GitHub or Packagist could not be reached (or limits the requests), so some numbers are missing.</span>
         </div>
       )}
     </div>

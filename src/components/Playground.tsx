@@ -32,12 +32,12 @@ const EXAMPLES: CodeExample[] = [
     name: 'Broken Input / Mojibake',
     method: 'UTF8::cleanup()',
     input: '\\xEF\\xBB\\xBF„Abcdef\\xc2\\xa0\\x20…” — 😃 - DÃ¼sseldorf',
-    description: 'Clean up hostile or corrupted inputs: strip hidden Byte Order Marks (BOMs), fix odd whitespace, repair classic double-encoded mojibake, and filter invalid bytes before saving to your database.',
+    description: 'Clean up hostile or corrupted inputs: strip hidden Byte Order Marks (BOMs), replace odd whitespace, repair classic double-encoded mojibake, and remove invalid bytes before saving to your database.',
     phpCode: `use voku\\helper\\UTF8;\n\n$broken = "\\xEF\\xBB\\xBF„Abcdef\\xc2\\xa0\\x20…” — 😃 - DÃ¼sseldorf";\necho UTF8::cleanup($broken);\n// Output: „Abcdef  …” — 😃 - Düsseldorf`,
     nativePhpCode: `// PHP has no built-in mojibake repair\necho $broken;`,
     nativeOutput: '„Abcdef\xa0 …” — 😃 - DÃ¼sseldorf (corrupted and contains hidden BOM)',
     portableOutput: '„Abcdef  …” — 😃 - Düsseldorf (clean and safe)',
-    explanation: "This cleans the raw UTF-8 Byte Order Mark (BOM), normalizes non-breaking whitespace constructs (\\xc2\\xa0), and repairs classic double-encoded Mojibake ('DÃ¼sseldorf' -> 'Düsseldorf'). This ensures consistent rendering across browsers."
+    explanation: "This removes the UTF-8 Byte Order Mark (BOM) and repairs the double-encoded Mojibake ('DÃ¼sseldorf' -> 'Düsseldorf'). The non-breaking space (\\xc2\\xa0) stays: cleanup() keeps it, unlike other odd whitespace. UTF8::normalize_whitespace() replaces it as well."
   },
   {
     id: 'to-ascii',
@@ -71,9 +71,9 @@ const EXAMPLES: CodeExample[] = [
     description: 'Wrap and split multibyte strings at explicit character boundaries without dividing multibyte Unicode characters in half and creating corrupt byte sequences.',
     phpCode: `use voku\\helper\\UTF8;\n\n$text = 'Iñtërnâtiônàlizætiøn';\necho UTF8::wordwrap($text, 2, '<br>', true);`,
     nativePhpCode: `echo wordwrap($text, 2, '<br>', true);`,
-    nativeOutput: 'Iñ<br>të<br>... (with split raw bytes causing invalid encoding / black diamonds)',
-    portableOutput: 'Iñ<br>të<br>rn<br>ât<br>iô<br>nâ<br>li<br>zæ<br>ti<br>øn',
-    explanation: "Standard PHP wordwrap() slices strings by byte offsets. For UTF-8, this cuts characters (like 'ñ', 'ë', 'â') in half, causing rendering corruption. UTF8::wordwrap() respects Unicode boundary code points."
+    nativeOutput: 'I�<br>�t<br>ë<br>rn<br>â<br>ti<br>ô<br>n�<br>�l<br>iz<br>æ<br>ti<br>ø<br>n ("ñ" and "à" are cut in half: invalid UTF-8)',
+    portableOutput: 'Iñ<br>të<br>rn<br>ât<br>iô<br>nà<br>li<br>zæ<br>ti<br>øn',
+    explanation: "Standard PHP wordwrap() slices strings by byte offsets. For UTF-8, this cuts characters (here 'ñ' and 'à') in half, which gives invalid UTF-8, and the lines have different lengths. UTF8::wordwrap() counts characters."
   }
 ];
 
@@ -212,7 +212,7 @@ export default function Playground() {
               {/* Native Output */}
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
                 <div className="text-[10px] font-mono text-slate-400 uppercase mb-2 font-semibold">Native PHP Output:</div>
-                <div className="font-mono text-xs text-rose-700 bg-rose-50/50 px-3 py-2.5 rounded border border-rose-100 break-words min-h-[44px] flex items-center font-bold">
+                <div className="font-mono text-xs text-rose-700 bg-rose-50/50 px-3 py-2.5 rounded border border-rose-100 [overflow-wrap:anywhere] min-h-[44px] flex items-center font-bold">
                   {selectedExample.nativeOutput}
                 </div>
               </div>
@@ -220,7 +220,7 @@ export default function Playground() {
               {/* Portable UTF8 Output */}
               <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
                 <div className="text-[10px] font-mono text-slate-400 uppercase mb-2 font-semibold">UTF8 Helper Output:</div>
-                <div className="font-mono text-xs text-emerald-800 bg-emerald-50/50 px-3 py-2.5 rounded border border-emerald-100 break-words min-h-[44px] flex items-center justify-between font-bold">
+                <div className="font-mono text-xs text-emerald-800 bg-emerald-50/50 px-3 py-2.5 rounded border border-emerald-100 [overflow-wrap:anywhere] min-h-[44px] flex items-center justify-between font-bold">
                   <span>{selectedExample.portableOutput}</span>
                   <button 
                     onClick={() => copyToClipboard(String(selectedExample.portableOutput), 'output-copy')}
