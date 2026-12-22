@@ -146,14 +146,14 @@ const API_METHODS: ApiMethod[] = [
   {
     name: 'encode',
     signature: 'UTF8::encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding = true, string $from_encoding = ""): string',
-    description: 'Converts a string into another encoding (like ISO-8859-1 or Windows-1252). The source encoding is detected, unless you turn that off or name it.',
+    description: 'Converts a string into another encoding (like ISO-8859-1 or Windows-1252). The source encoding is detected. To name it yourself, set $auto_detect_the_from_encoding to false and pass $from_encoding.',
     category: 'inspect',
     example: 'UTF8::encode("ISO-8859-1", "Düsseldorf");'
   },
   {
     name: 'to_utf8',
     signature: 'UTF8::to_utf8(string|string[] $str, bool $decode_html_entity_to_utf8 = false): string|string[]',
-    description: 'Converts ISO-8859-1 and Windows-1252 bytes into UTF-8 and leaves valid UTF-8 as it is. For another source encoding, use UTF8::encode() with $from_encoding.',
+    description: 'Converts ISO-8859-1 and Windows-1252 bytes into UTF-8 and leaves valid UTF-8 as it is. For another source encoding, use UTF8::encode() with $auto_detect_the_from_encoding = false and $from_encoding.',
     category: 'inspect',
     example: 'UTF8::to_utf8("D\\xFCsseldorf"); // "Düsseldorf"'
   }

@@ -4,7 +4,8 @@ import { LibraryStats } from '../types';
 
 const fetchJson = async (url: string) => {
   try {
-    const response = await fetch(url);
+    // a source that does not answer must not hold back the other one (older browsers have no "AbortSignal.timeout()")
+    const response = await fetch(url, { signal: AbortSignal.timeout?.(10000) });
 
     return response.ok ? await response.json() : null;
   } catch (e) {
@@ -31,7 +32,7 @@ export default function StatsGrid() {
 
     setStats({
       downloads: packagist?.package?.downloads?.total ?? null,
-      version: versions.find(v => !v.includes('dev')) ?? null,
+      version: versions.find(v => /^[\d.]+$/.test(v)) ?? null,
       stars: github?.stargazers_count ?? null,
       forks: github?.forks_count ?? null,
       watchers: github?.subscribers_count ?? null,
