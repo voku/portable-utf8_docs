@@ -6,65 +6,65 @@ const API_METHODS: ApiMethod[] = [
   // Clean & Normalize
   {
     name: 'cleanup',
-    signature: 'UTF8::cleanup(string $str, bool $keep_ascii = false): string',
-    description: 'Cleans up a string, fixing UTF-8 encoding problems, removing Byte Order Marks (BOMs), fixing double UTF-8 encodings (mojibake), removing invalid bytes, and normalising odd whitespaces.',
+    signature: 'UTF8::cleanup($str): string',
+    description: 'Cleans up a string: fixes double UTF-8 encodings (mojibake) and removes Byte Order Marks (BOMs), invalid bytes, and invisible characters. Odd whitespace becomes a normal space, only non-breaking spaces are kept.',
     category: 'clean',
-    example: 'UTF8::cleanup($brokenString);'
+    example: 'UTF8::cleanup("DÃ¼sseldorf\\x00"); // "Düsseldorf"'
   },
   {
     name: 'clean',
-    signature: 'UTF8::clean(string $str, bool $remove_bom = true, bool $normalize_whitespace = true): string',
-    description: 'Clean UTF-8 strings by removing invalid characters, fixing malformed characters, and optional BOM or whitespace normalisation.',
+    signature: 'UTF8::clean(string $str, bool $remove_bom = false, bool $normalize_whitespace = false, bool $normalize_msword = false, bool $keep_non_breaking_space = false, bool $replace_diamond_question_mark = false, bool $remove_invisible_characters = true, bool $remove_invisible_characters_url_encoded = false): string',
+    description: 'Removes invalid bytes and invisible characters from a string. Removing the BOM and normalising whitespace, MS Word characters, or "�" are options.',
     category: 'clean',
-    example: 'UTF8::clean("foo\\x00bar");'
+    example: 'UTF8::clean("foo\\x00bar"); // "foobar"'
   },
   {
     name: 'fix_utf8',
-    signature: 'UTF8::fix_utf8(string $str): string',
+    signature: 'UTF8::fix_utf8(string|string[] $str): string|string[]',
     description: 'Fixes double UTF-8 encoded sequences (e.g. converting "DÃ¼sseldorf" back to "Düsseldorf") while preserving valid existing encodings.',
     category: 'clean',
-    example: 'UTF8::fix_utf8("DÃ¼sseldorf");'
+    example: 'UTF8::fix_utf8("DÃ¼sseldorf"); // "Düsseldorf"'
   },
   {
     name: 'normalize_whitespace',
-    signature: 'UTF8::normalize_whitespace(string $str, bool $keep_spaces = false): string',
-    description: 'Normalizes varied weird Unicode space characters (like non-breaking spaces or zero-width spaces) into standardized single-space bytes.',
+    signature: 'UTF8::normalize_whitespace(string $str, bool $keep_non_breaking_space = false, bool $keep_bidi_unicode_controls = false, bool $normalize_control_characters = false): string',
+    description: 'Replaces the Unicode space characters (like non-breaking spaces or zero-width spaces) with a normal space, one for one.',
     category: 'clean',
-    example: 'UTF8::normalize_whitespace($messyHtmlText);'
+    example: 'UTF8::normalize_whitespace("a\\u{A0}b\\u{2003}c"); // "a b c"'
   },
   {
     name: 'remove_bom',
     signature: 'UTF8::remove_bom(string $str): string',
     description: 'Removes the UTF-8 Byte Order Mark (BOM) sequence from the beginning of the string, preventing broken header output in PHP.',
     category: 'clean',
-    example: 'UTF8::remove_bom("\\xEF\\xBB\\xBFtext");'
+    example: 'UTF8::remove_bom("\\xEF\\xBB\\xBFtext"); // "text"'
   },
 
   // Measure & Slice
   {
     name: 'strlen',
-    signature: 'UTF8::strlen(string $str): int',
+    signature: 'UTF8::strlen(string $str, string $encoding = "UTF-8", bool $clean_utf8 = false): int|false',
     description: 'Get string length in number of Unicode characters instead of counting raw bytes.',
     category: 'measure',
     example: 'UTF8::strlen("fòôbàř"); // 6'
   },
   {
     name: 'substr',
-    signature: 'UTF8::substr(string $str, int $start, int $length = null): string',
+    signature: 'UTF8::substr(string $str, int $offset = 0, ?int $length = null, string $encoding = "UTF-8", bool $clean_utf8 = false): string|false',
     description: 'Safely slice string sections by character indices without breaking multibyte characters.',
     category: 'measure',
     example: 'UTF8::substr("fòôbàř", 1, 3); // "òôb"'
   },
   {
     name: 'strpos',
-    signature: 'UTF8::strpos(string $haystack, string $needle, int $offset = 0): int|false',
+    signature: 'UTF8::strpos(string $haystack, int|string $needle, int $offset = 0, string $encoding = "UTF-8", bool $clean_utf8 = false): int|false',
     description: 'Find position of first occurrence of a string inside another, using safe character indices rather than bytes.',
     category: 'measure',
     example: 'UTF8::strpos("fòôbàř", "bàř"); // 3'
   },
   {
     name: 'str_split',
-    signature: 'UTF8::str_split(string $str, int $split_length = 1): array',
+    signature: 'UTF8::str_split(int|string $str, int $length = 1, bool $clean_utf8 = false, bool $try_to_use_mb_functions = true): string[]',
     description: 'Split a string into an array of individual multi-byte characters or blocks of specified character width.',
     category: 'measure',
     example: 'UTF8::str_split("😃👋", 1); // ["😃", "👋"]'
@@ -74,28 +74,28 @@ const API_METHODS: ApiMethod[] = [
     signature: 'UTF8::wordwrap(string $str, int $width = 75, string $break = "\\n", bool $cut = false): string',
     description: 'Wraps a string to a given number of visible characters (not raw byte index) using a string break character.',
     category: 'measure',
-    example: 'UTF8::wordwrap("Iñtër", 2, "<br>", true);'
+    example: 'UTF8::wordwrap("Iñtër", 2, "<br>", true); // "Iñ<br>të<br>r"'
   },
   {
     name: 'str_limit',
-    signature: 'UTF8::str_limit(string $str, int $limit, string $end = "..."): string',
-    description: 'Limit the number of characters in a string, cleanly appending a tail ending without truncating inside Unicode code-points.',
+    signature: 'UTF8::str_limit(string $str, int $length = 100, string $str_add_on = "…", string $encoding = "UTF-8"): string',
+    description: 'Limits a string to a number of characters, including the appended "…", without cutting inside a character.',
     category: 'measure',
-    example: 'UTF8::str_limit("Testing unicode truncation", 10);'
+    example: 'UTF8::str_limit("Testing unicode truncation", 10); // "Testing u…"'
   },
 
   // Transform Text
   {
     name: 'strtoupper',
-    signature: 'UTF8::strtoupper(string $str): string',
+    signature: 'UTF8::strtoupper(string $str, string $encoding = "UTF-8", bool $clean_utf8 = false, ?string $lang = null, bool $try_to_keep_the_string_length = false): string',
     description: 'Convert a string to uppercase with full multi-byte character support (including accents like ò -> Ò).',
     category: 'transform',
     example: 'UTF8::strtoupper("fòô"); // "FÒÔ"'
   },
   {
     name: 'strtolower',
-    signature: 'UTF8::strtolower(string $str): string',
-    description: 'Convert a string to lowercase supporting multi-byte character structures.',
+    signature: 'UTF8::strtolower(string $str, string $encoding = "UTF-8", bool $clean_utf8 = false, ?string $lang = null, bool $try_to_keep_the_string_length = false): string',
+    description: 'Convert a string to lowercase with full multi-byte character support, with the same result on every PHP version and with or without mbstring.',
     category: 'transform',
     example: 'UTF8::strtolower("FÒÔ"); // "fòô"'
   },
@@ -108,54 +108,54 @@ const API_METHODS: ApiMethod[] = [
   },
   {
     name: 'to_filename',
-    signature: 'UTF8::to_filename(string $str, bool $strict = false): string',
-    description: 'Converts a string into a clean, safe, and cross-platform compatible filename by removing directory elements and control bytes.',
+    signature: 'UTF8::to_filename(string $str, bool $use_transliterate = false, string $fallback_char = "-"): string',
+    description: 'Converts a string into a safe, cross-platform filename: spaces become "-", characters that a filename must not contain (like "/") are removed, and with $use_transliterate the result is ASCII.',
     category: 'transform',
-    example: 'UTF8::to_filename("My File/Logo 2026.png"); // "My_File_Logo_2026.png"'
+    example: 'UTF8::to_filename("My File/Logo 2026.png"); // "My-FileLogo-2026.png"'
   },
   {
     name: 'css_identifier',
-    signature: 'UTF8::css_identifier(string $str, string $replacement = "-"): string',
+    signature: 'UTF8::css_identifier(string $str = "", array $filter = [" " => "-", "/" => "-", "[" => "", "]" => ""], bool $strip_tags = false, bool $strtolower = true): string',
     description: 'Converts any dynamic string safely into a valid CSS identifier (classes, IDs) supporting prefix rules.',
     category: 'transform',
     example: 'UTF8::css_identifier("123-bar"); // "_23-bar"'
   },
   {
     name: 'str_titleize_for_humans',
-    signature: 'UTF8::str_titleize_for_humans(string $str): string',
-    description: 'Converts camelCase, kebab-case, or snake_case string structures into beautifully capitalized title lines for user display.',
+    signature: 'UTF8::str_titleize_for_humans(string $str, string[] $ignore = [], string $encoding = "UTF-8"): string',
+    description: 'Returns a trimmed string in proper title case: small words like "of" and "the" stay lowercase inside the title. $ignore adds more words to keep.',
     category: 'transform',
-    example: 'UTF8::str_titleize_for_humans("my_database_field_name"); // "My Database Field Name"'
+    example: 'UTF8::str_titleize_for_humans("the lord of the rings"); // "The Lord of the Rings"'
   },
 
   // Inspect & Convert
   {
     name: 'is_utf8',
-    signature: 'UTF8::is_utf8(string $str, bool $strict = false): bool',
+    signature: 'UTF8::is_utf8(int|string|string[]|null $str, bool $strict = false): bool',
     description: 'Checks if a string is correctly encoded in valid UTF-8 sequences. Returns true if yes, false if it contains broken raw bytes.',
     category: 'inspect',
-    example: 'UTF8::is_utf8($userInputBytes);'
+    example: 'UTF8::is_utf8("D\\xFCsseldorf"); // false'
   },
   {
-    name: 'fits_to_ascii',
-    signature: 'UTF8::fits_to_ascii(string $str): bool',
+    name: 'is_ascii',
+    signature: 'UTF8::is_ascii(string $str): bool',
     description: 'Checks if a string contains only standard 7-bit ASCII characters without any multi-byte or special Unicode characters.',
     category: 'inspect',
-    example: 'UTF8::fits_to_ascii("hello"); // true'
+    example: 'UTF8::is_ascii("hello"); // true'
   },
   {
     name: 'encode',
-    signature: 'UTF8::encode(string $to_encoding, string $str, bool $auto_detect = true): string',
-    description: 'Easily convert a string from UTF-8 into any other specified character set (like ISO-8859-1 or Windows-1252) with safe replacements.',
+    signature: 'UTF8::encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding = true, string $from_encoding = ""): string',
+    description: 'Converts a string into another encoding (like ISO-8859-1 or Windows-1252). The source encoding is detected, unless you turn that off or name it.',
     category: 'inspect',
     example: 'UTF8::encode("ISO-8859-1", "Düsseldorf");'
   },
   {
-    name: 'decode',
-    signature: 'UTF8::decode(string $from_encoding, string $str): string',
-    description: 'Convert any legacy encoding character set safely back into standard UTF-8.',
+    name: 'to_utf8',
+    signature: 'UTF8::to_utf8(string|string[] $str, bool $decode_html_entity_to_utf8 = false): string|string[]',
+    description: 'Converts ISO-8859-1 and Windows-1252 bytes into UTF-8 and leaves valid UTF-8 as it is. For another source encoding, use UTF8::encode() with $from_encoding.',
     category: 'inspect',
-    example: 'UTF8::decode("ISO-8859-1", $isoBytes);'
+    example: 'UTF8::to_utf8("D\\xFCsseldorf"); // "Düsseldorf"'
   }
 ];
 

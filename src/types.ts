@@ -1,10 +1,10 @@
 export interface LibraryStats {
-  downloads: number;
-  stars: number;
-  forks: number;
-  watchers: number;
-  openIssues: number;
-  version: string;
+  downloads: number | null;
+  stars: number | null;
+  forks: number | null;
+  watchers: number | null;
+  openIssues: number | null;
+  version: string | null;
 }
 
 export interface CodeExample {
