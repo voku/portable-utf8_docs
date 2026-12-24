@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { 
   Download, 
-  Github, 
   ExternalLink, 
   ShieldCheck, 
   Terminal, 
@@ -19,6 +18,7 @@ import {
   FileCode2,
   Lock
 } from 'lucide-react';
+import { Github } from './components/BrandIcons';
 import StatsGrid from './components/StatsGrid';
 import Playground from './components/Playground';
 import ApiExplorer from './components/ApiExplorer';
